@@ -421,10 +421,9 @@ private theorem real_cells (k : ℕ) (hf : 0 < f k) :
 
 /-- Normalize the actual callback list, with a common cutoff for active
 widths, descent and the pinned exponential bound. -/
-theorem eventually_weight_for {a : ℝ} (ha : 2 * Real.sqrt (Real.log 3/3) < a) :
-    ∀ᶠ k : ℕ in atTop, (∑ i ∈ range (callbacks k).length, weight k ((callbacks k).getD i 0)) ≤
-      AdaptiveWalshRecurrence.squareRootEnvelope a k := by
-  filter_upwards [RectangleAxisEnvelope.covering_axis_envelope_for ha,eventually_ge_atTop 10800] with k hk hs
+theorem raw_weight (k : ℕ) (hs : 10800 ≤ k) :
+    (∑ i ∈ range (callbacks k).length, weight k ((callbacks k).getD i 0)) ≤
+      8 * (coverFactor (m k):ℝ) * Real.sqrt (2*(d k:ℝ)) := by
   have hf : 0 < f k := (LinearMiddleWidthPlanRAM.active_iff k).mp (LinearMiddleWidthPlanRAM.active_large hs) |>.2
   have hd : 0 < d k := by rw [WidthRectangleCacheRAM.dim]; omega
   have hwidth (i : ℕ) (hi : i ∈ range (callbacks k).length) : (callbacks k).getD i 0≤2*d k*f k := by
@@ -434,10 +433,13 @@ theorem eventually_weight_for {a : ℝ} (ha : 2 * Real.sqrt (Real.log 3/3) < a) 
     rw [List.getD_eq_getElem _ _ hb]
     exact List.getElem_mem hb
   exact (LinearBundleLedger.bundled_axis_sum_le (fun i => (callbacks k).getD i 0) hf hd
-    (RectangleAxisEnvelope.policy_pack k (reserve k)) hwidth (by positivity) (real_cells k hf)).trans (by
-      simpa only [m,d] using hk)
+    (RectangleAxisEnvelope.policy_pack k (reserve k)) hwidth (by positivity) (real_cells k hf))
 
-
+theorem eventually_weight_for {a : ℝ} (ha : 2 * Real.sqrt (Real.log 3/3) < a) :
+    ∀ᶠ k : ℕ in atTop, (∑ i ∈ range (callbacks k).length, weight k ((callbacks k).getD i 0)) ≤
+      AdaptiveWalshRecurrence.squareRootEnvelope a k := by
+  filter_upwards [RectangleAxisEnvelope.covering_axis_envelope_for ha,eventually_ge_atTop 10800] with k hk hs
+  exact (raw_weight k hs).trans hk
 
 /-- The actual guarded callback list satisfies any strict asymptotic margin. -/
 theorem recursive_margins_for (ordinary : ℕ → ℕ) (K : ℕ)
@@ -476,7 +478,7 @@ open AdaptiveWalshRecurrence (logWidth squareRootEnvelope closeRepairFree)
 open Finset Filter Matrix
 noncomputable section
 
-private theorem normalized_eq_opt (L : Ledger) (k : ℕ) :
+theorem normalized_eq_opt (L : Ledger) (k : ℕ) :
     normalized L k = ((L.ordinary k+entryToll k : ℕ) : ℝ) / scale k +
       ∑ i ∈ range (L.count k), L.weight k i * normalized L (L.width k i) := by
   have hx (i : ℕ) : (fullWork L (L.width k i) : ℝ) / scale k =

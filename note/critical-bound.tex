@@ -1,0 +1,67 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,hyperref}
+\usepackage[margin=1in]{geometry}
+\title{A second-order bound for the uniform exact Fourier transform}
+\date{December 2, 2026}
+\author{}
+\newcommand{\Cstar}{C_{\!*}}
+\newcommand{\Dstar}{B_{\!*}}
+\begin{document}
+\maketitle
+Put $t=\log\log n$, and use natural logarithms throughout. In the exact scalar and index RAM model of the Big O Speedrun problem, there are a fixed planner and solver for every positive length with work, as $n\to\infty$,
+\[
+ n\sqrt{\log n}\,\exp\!\left(\Cstar\sqrt t+\Dstar(\log t)^2+O(\log t)\right),
+ \qquad
+ \Cstar=2\sqrt{\log 3}(\sqrt3+\sqrt2),\quad
+ \Dstar=\frac{5}{8\log(3/2)}.
+\]
+Here and below a displayed work expression is an upper bound. The proof uses Joseph Bebel's root-free Walsh program and all-length compiler at \href{https://github.com/josephbebel/exact-dft-quantitative-proof/tree/43b584ea43e167c965f0c842eafaad9c66f901fe}{commit 43b584e}. The contribution here is the analysis below. The published theorem \texttt{dft\_of\_strict\_limit} gives a bound with exponent $D\sqrt t$ for each fixed $D>\Cstar$. The result above gives an explicit second-order term for a single pair of programs. Its ratio to each such bounding function tends to zero since $(\log t)^2=o(\sqrt t)$.
+
+\section*{The mass and widths of the recursive calls}
+Let $k$ be a Walsh width, $x=\log(k+1)$, and $S(k)=2^k\sqrt{k+1}$. Write $T(k)$ for the charged work of the fixed Walsh driver divided by $S(k)$. For all sufficiently large widths the driver's exact bill gives
+\[
+ T(k)\le e^{(5/8)\sqrt x}+\sum_i w_i T(k_i),\qquad
+ w_i=S(k_i)/S(k),\qquad k_i<k.
+\]
+Each callback contributes separately. The identity is \texttt{normalized\_eq\_opt}. The setup estimate is \texttt{ordinary} in \texttt{WidthRectangleSetup}, and descent is part of the ledger. With $r=2/3$, the callback width theorem \texttt{width\_bound} and the estimate \texttt{linearMiddle\_logWidth\_affine} give
+\[
+ \log(k_i+1)\le g(x):=r x+8\sqrt x+41.
+\]
+The axis-budget proof, \texttt{eventually\_weight\_for}, gives the following aggregate weight estimate before absorbing any polynomial. In the notation of that proof, $L$ is the label width, $b$ the alphabet bits, and $d$ the middle dimension. Then
+\begin{align*}
+ \sum_i w_i&\le 8\left(2^{L-1}+2\cdot3^L(1+Lb)\right)\sqrt{2d},\\
+ d&=2+L(2^b-2)\le (L+2)2^b,\\
+ L\log 3+\tfrac12 b\log 2&\le a\sqrt x+9,\qquad a=2\sqrt{(\log 3)/3}.
+\end{align*}
+The last inequality is \texttt{linearQuery\_label\_balance}. Since both coefficients are positive, $L,b=O(1+\sqrt x)$. The incidence factor is at most $3\cdot3^L(1+Lb)$ and $\sqrt{2d}\le\sqrt{2(L+2)}\,2^{b/2}$. Thus for one constant $K>0$ and every sufficiently large $k$,
+\[
+ \sum_i w_i\le K(1+x)^{5/4}e^{a\sqrt x}.
+\]
+The power $5/4$ comes from $1+Lb=O(1+x)$ and $\sqrt{L+2}=O((1+x)^{1/4})$.
+
+\section*{Closing the recurrence at the limiting coefficient}
+Set $h=\log(1/r)>0$, $p=5/4$, $B=p/(2h)$, and $C=a/(1-\sqrt r)=\Cstar$. For a fixed $A\ge0$ to be chosen, set $u(x)=\log(1+x)$ and
+\[
+ P(x)=C\sqrt x+B u(x)^2+A u(x).
+\]
+This is nonnegative and increasing on $x\ge0$. As $x\to\infty$,
+\[
+ \sqrt{g(x)}=\sqrt r\sqrt x+4/\sqrt r+O(x^{-1/2}),\qquad
+ u(g(x))=u(x)-h+O(x^{-1/2}).
+\]
+The first identity follows by rationalizing the difference of square roots, the second by dividing $1+g(x)$ by $1+x$. Since $u(x)/\sqrt x\to0$, squaring the second relation gives $u(g(x))^2=u(x)^2-2h u(x)+h^2+o(1)$. Consequently
+\[
+ P(x)-P(g(x))-a\sqrt x-pu(x)
+   =Ah-4C/\sqrt r-Bh^2+o(1).
+\]
+Choose $A$ so that the constant on the right exceeds $\log(2K)$. From some fixed width onward,
+\[
+ K(1+x)^p e^{a\sqrt x} e^{P(g(x))}\le \tfrac12 e^{P(x)}.
+\]
+Take $M\ge2$ large enough that $T(k)\le M e^{P(x)}$ for every width below this threshold. Strong induction on $k$ now proves it at all widths. The sum over the children costs at most $(M/2)e^{P(x)}$, by monotonicity and the last display. The setup term costs at most $e^{P(x)}$ because $5/8<C$. Both bounds are uniform over inputs and widths.
+
+\section*{Transfer to all transform lengths}
+Use the positive nondecreasing integer rate $R(k)=\lceil\sqrt{k+1}\exp(P(\log(k+1)))\rceil$. It is polynomially bounded since $P(x)=o(x)$, and the finitely many small values can be covered by increasing the exponent of $(k+2)$. The induction supplies $O(2^k R(k))$ for the very same Walsh body, retaining its proven word bound. Thus $R$ meets the hypotheses of the published \texttt{WidthRate} compiler. The rate is a cost certificate in the proof, so evaluation of its real constants is not an instruction of the RAM program.
+
+In \texttt{AdaptiveEnvelopeTransfer.lean}, the proof of \texttt{budget\_from\_charges} before exponential absorption bounds the axis cost by $O(t^2 n R(k))$, where $k+1\le 11\log n$. Specifically the score is at most $10^{32}t^2$, and axis volume is at most $4n$. The remaining large-length budget terms for each fixed compiler degree are $O(n)$ by \texttt{polylog\_ev}. The solver and root-selection costs are bounded by a fixed linear combination of these budgets as in \texttt{totalCost\_of\_budget} and \texttt{dft\_program}. Since $\log(k+1)\le t+\log 11$ and $P(t+\log 11)=P(t)+o(1)$, the resulting total is $O(n\sqrt{\log n}\,t^2 e^{P(t)})$. Substituting $P$ gives the claimed bound. Correctness at small lengths is already provided by the compiler. This argument gives the endpoint leading coefficient with a growing correction. It leaves the pure endpoint $O(n\sqrt{\log n}\,e^{\Cstar\sqrt t})$ open.
+\end{document}

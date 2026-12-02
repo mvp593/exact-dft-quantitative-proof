@@ -68,13 +68,13 @@ private theorem sqrt_outer_loss : OuterLoss sqrt where
       t^2 = exp (2*log t) := by rw [two_mul, exp_add, exp_log ht0]; ring
       _ ≤ _ := exp_le_exp.mpr (by linarith)
 
-private lemma width_at_axes (n : ℕ) (hn : 0 < n) (hL : 1 ≤ logN n) :
+lemma width_at_axes (n : ℕ) (hn : 0 < n) (hL : 1 ≤ logN n) :
     ((modulusAxes n).l : ℝ) + 1 ≤ 11 * logN n := by
   have hgeo := stack_lim n n hn le_rfl (by omega) hL
   have ha : ((modulusAxes n).l : ℝ) ≤ axisBudget n := by exact_mod_cast (modulusAxes_spec n hn).count
   linarith
 
-private lemma ceil_rate_bound {k : ℕ} {L x y : ℝ} (hL : 1 ≤ L)
+lemma ceil_rate_bound {k : ℕ} {L x y : ℝ} (hL : 1 ≤ L)
     (hk : (k:ℝ)+1 ≤ 11*L) (hy : 0 ≤ y) (hxy : x ≤ y) :
     (⌈sqrt ((k:ℝ)+1) * exp x⌉₊ : ℝ) ≤ 8 * sqrt L * exp y := by
   have hks : sqrt ((k:ℝ)+1) ≤ 4 * sqrt L := by
@@ -153,7 +153,7 @@ private lemma budget_bound {C : ℝ} {F : ℝ → ℝ} {r : WidthRate}
     exact rate_at_axes hF hcost hc n hn hL ht
   · exact (logLogN_tendsto.eventually_ge_atTop 1).mono fun n hn => hF.beats hn
 
-private lemma totalCost_of_budget {r : WidthRate} {T : ℕ → ℝ}
+lemma totalCost_of_budget {r : WidthRate} {T : ℕ → ℝ}
     (hb : ∀ d, ∀ᶠ n in atTop, (budget r d n : ℝ)+1 ≤ 10^36*T n) (a b : CostWitness) :
     (fun n : ℕ => (totalCost r a b id n : ℝ)) =O[atTop] T := by
   refine isBigO_iff.mpr ⟨(a.c:ℝ)*10^36+10^36+(b.c:ℝ)*10^36, ?_⟩
